@@ -1,0 +1,26 @@
+{
+  "name": "wuhu-city-landscape",
+  "version": "1.0.0",
+  "private": true,
+  "description": "芜湖城市三维景观 · 基于 Three.js 与 OpenStreetMap 的可交互江城沙盘",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "osm:fetch": "node scripts/fetch-osm.mjs",
+    "osm:build": "node scripts/build-city-data.mjs",
+    "qa:geometry": "node scripts/qa-geometry.mjs",
+    "qa:shots": "node scripts/qa-shots.mjs",
+    "qa:sheet": "node scripts/contact-sheet.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "fast-xml-parser": "^5.12.1",
+    "playwright-core": "^1.66.0",
+    "sharp": "^0.35.6",
+    "vite": "^8.4.3"
+  }
+}

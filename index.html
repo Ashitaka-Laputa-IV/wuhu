@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#07101c" />
+    <meta
+      name="description"
+      content="芜湖 · 江城沙盘：基于 Three.js 与 OpenStreetMap 的交互式三维城市景观，支持昼夜、天气、车流、船运与灯火联动调节。"
+    />
+    <title>芜湖 · 江城沙盘 | WUHU 3D</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23d9ad5c%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2216%22 fill=%22%231c1307%22/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="芜湖三维城市景观"></canvas>
+      <div class="atmosphere" aria-hidden="true"></div>
+      <div id="labels" class="labels" aria-label="地标标注"></div>
+
+      <header class="brand">
+        <div class="brand-seal" aria-hidden="true">芜</div>
+        <div class="brand-text">
+          <div class="brand-kicker">WUHU · CITY DIORAMA</div>
+          <h1>芜湖 <span>·</span> 江城沙盘</h1>
+          <p>半城山水半城江 · 一座可以调节时辰的城市</p>
+        </div>
+      </header>
+
+      <div class="status-badge" id="status-badge">
+        <span class="status-dot"></span>
+        <span id="status-text">实时渲染 · WebGL</span>
+      </div>
+
+      <button id="panel-toggle" class="panel-toggle" type="button" aria-label="展开或收起控制面板" aria-expanded="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+        <span>环境控制</span>
+      </button>
+
+      <aside id="panel" class="panel" aria-label="环境控制面板">
+        <div class="panel-head">
+          <div>
+            <div class="eyebrow">SCENE CONTROL</div>
+            <h2>环境控制</h2>
+          </div>
+          <button class="panel-close" id="panel-close" type="button" aria-label="收起面板">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="panel-scroll">
+          <section class="control-block clock-block">
+            <div class="clock-row">
+              <div class="clock-time" id="clock-time">18:10</div>
+              <div class="clock-meta">
+                <div class="clock-period"><span id="period-name">黄昏</span><i>·</i><span id="period-sub">华灯初上</span></div>
+                <div class="clock-weather" id="clock-weather">晴 · 能见度良好</div>
+              </div>
+            </div>
+
+            <div class="time-slider-wrap">
+              <div class="time-ticks" aria-hidden="true">
+                <span>00</span><span>06</span><span>12</span><span>18</span><span>24</span>
+              </div>
+              <input id="time-range" class="range range-time" type="range" min="0" max="24" step="0.05" value="18.17" aria-label="时间" />
+            </div>
+
+            <div class="preset-row" id="time-presets">
+              <button type="button" class="preset-btn" data-preset="dawn"><b>清晨</b><span>06:10</span></button>
+              <button type="button" class="preset-btn" data-preset="noon"><b>正午</b><span>12:30</span></button>
+              <button type="button" class="preset-btn is-active" data-preset="dusk"><b>黄昏</b><span>18:10</span></button>
+              <button type="button" class="preset-btn" data-preset="night"><b>夜晚</b><span>21:00</span></button>
+            </div>
+
+            <div class="inline-row auto-time-row">
+              <button type="button" class="switch-row" id="auto-time" role="switch" aria-checked="false">
+                <span class="switch"><i></i></span>
+                <span class="switch-label">时光流转</span>
+              </button>
+              <div class="speed-group" id="time-speed" role="group" aria-label="时间流速">
+                <button type="button" data-speed="1" class="is-active">1×</button>
+                <button type="button" data-speed="2">2×</button>
+                <button type="button" data-speed="4">4×</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="control-block">
+            <div class="block-title"><span>天气</span><small id="weather-readout">CLEAR · 晴</small></div>
+            <div class="weather-row" id="weather-buttons" role="group" aria-label="天气">
+              <button type="button" class="weather-btn is-active" data-weather="sunny" aria-label="晴">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7" /></svg>
+                <span>晴</span>
+              </button>
+              <button type="button" class="weather-btn" data-weather="cloudy" aria-label="多云">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.2h10.2a3.8 3.8 0 0 0 .5-7.55A5.6 5.6 0 0 0 6.9 9.7 4.3 4.3 0 0 0 7 18.2Z" /><path d="M8 4.5l.8 1.6M4.6 6.5l1.5.9M12.2 3.8l-.1 1.8" /></svg>
+                <span>多云</span>
+              </button>
+              <button type="button" class="weather-btn" data-weather="rain" aria-label="雨">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15.2h10.2a3.8 3.8 0 0 0 .5-7.55A5.6 5.6 0 0 0 6.9 6.7 4.3 4.3 0 0 0 7 15.2Z" /><path d="M8.2 18l-.9 2.2M12.4 18l-.9 2.2M16.6 18l-.9 2.2" /></svg>
+                <span>雨</span>
+              </button>
+              <button type="button" class="weather-btn" data-weather="mist" aria-label="雾">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16M6.5 12h12M4 15.5h15M8 19h8" /></svg>
+                <span>雾</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="control-block">
+            <div class="block-title"><span>城市脉搏</span><small>TRAFFIC &amp; LIFE</small></div>
+
+            <label class="slider-row" for="traffic-range">
+              <div class="slider-head"><span>车流密度</span><output id="traffic-val">55%</output></div>
+              <input id="traffic-range" class="range" type="range" min="0" max="100" step="1" value="55" />
+              <div class="slider-foot"><span id="traffic-desc">沿真实街道与三座大桥行驶</span><span id="traffic-count">— 辆</span></div>
+            </label>
+
+            <label class="slider-row" for="boats-range">
+              <div class="slider-head"><span>船舶密度</span><output id="boats-val">55%</output></div>
+              <input id="boats-range" class="range" type="range" min="0" max="100" step="1" value="55" />
+              <div class="slider-foot"><span>长江货轮、青弋江画舫与镜湖游船</span><span id="boats-count">— 艘</span></div>
+            </label>
+
+            <label class="slider-row" for="lamps-range">
+              <div class="slider-head"><span>灯火亮度</span><output id="lamps-val">100%</output></div>
+              <input id="lamps-range" class="range" type="range" min="0" max="150" step="5" value="100" />
+              <div class="slider-foot"><span>建筑窗灯、路灯、霓虹与桥塔泛光联动</span><span id="lamps-state">自动随天色</span></div>
+            </label>
+          </section>
+
+          <section class="control-block">
+            <div class="block-title"><span>观看方式</span><small>VIEW</small></div>
+            <div class="toggle-grid">
+              <button type="button" class="toggle-btn is-active" id="toggle-labels" aria-pressed="true">地标标注</button>
+              <button type="button" class="toggle-btn" id="toggle-tour" aria-pressed="false">镜头巡游</button>
+              <button type="button" class="toggle-btn is-active" id="toggle-bloom" aria-pressed="true">夜间泛光</button>
+              <button type="button" class="toggle-btn" id="btn-overview">全景视角</button>
+            </div>
+          </section>
+
+          <section class="panel-foot">
+            <div class="stat-strip">
+              <div><b id="stat-buildings">—</b><span>栋建筑</span></div>
+              <div><b id="stat-roads">—</b><span>段道路</span></div>
+              <div><b id="stat-trees">—</b><span>棵乔木</span></div>
+            </div>
+            <p class="attribution">地理底图 © OpenStreetMap contributors（ODbL 1.0）· 程序化补全与地标建模 · Three.js</p>
+          </section>
+        </div>
+      </aside>
+
+      <section id="info-card" class="info-card is-hidden" aria-live="polite">
+        <button class="info-close" id="info-close" type="button" aria-label="关闭地标介绍">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+        </button>
+        <div class="info-top">
+          <span class="info-cat" id="info-cat">古建</span>
+          <span class="info-en" id="info-en">ZHONGJIANG PAGODA</span>
+        </div>
+        <h2 id="info-name">中江塔</h2>
+        <p class="info-tagline" id="info-tagline"></p>
+        <p class="info-desc" id="info-desc"></p>
+        <dl class="info-facts" id="info-facts"></dl>
+      </section>
+
+      <nav id="dock" class="dock" aria-label="地标导览"></nav>
+
+      <div class="hints" id="hints">
+        <span><kbd>左键</kbd>旋转</span>
+        <span><kbd>右键</kbd>平移</span>
+        <span><kbd>滚轮</kbd>缩放</span>
+        <span class="hint-extra"><kbd>空格</kbd>时光流转</span>
+      </div>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+      <div id="loader" class="loader">
+        <div class="loader-inner">
+          <div class="loader-seal">芜</div>
+          <div class="loader-kicker">WUHU · THREE.JS CITY DIORAMA</div>
+          <h1>江城入画</h1>
+          <p id="loader-sub">正在展卷，铺开十里江城的山水与街巷</p>
+          <div class="loader-bar"><i id="loader-bar-fill"></i></div>
+          <div class="loader-step" id="loader-step">载入城市地理数据 · 0%</div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
